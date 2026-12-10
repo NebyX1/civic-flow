@@ -1,0 +1,53 @@
+# Configuración local y credenciales
+.env
+.env.*
+!.env.example
+.envrc
+.flaskenv
+*.local
+.npmrc
+.pypirc
+*.pem
+*.key
+*.p12
+*.pfx
+id_ed25519
+id_rsa
+
+# Datos de ejecución de Flask
+/backend/instance/
+/backend/uploads/
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+
+# Dependencias y salida de compilación
+node_modules/
+/frontend/dist/
+/frontend/dist-ssr/
+/backend/public/admin/components.js
+*.tsbuildinfo
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Cachés, archivos temporales y cobertura
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage/
+logs/
+*.log
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db

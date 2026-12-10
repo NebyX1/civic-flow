@@ -1,0 +1,35 @@
+# Entorno virtual Python (generado por venv/pip)
+.venv/
+venv/
+ENV/
+env/
+
+# Bytecode
+__pycache__/
+*.py[cod]
+
+# Variables de entorno locales
+.env
+.env.*
+!.env.example
+.envrc
+.flaskenv
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Datos locales
+/instance/
+/uploads/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Compiled administrative UI
+node_modules/
+public/admin/components.js
+

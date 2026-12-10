@@ -1,0 +1,42 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/macros.html' import csrf, unit_fields %}
+{% block title %}Unidades · CivicFlow{% endblock %}
+{% block content %}
+  <div class="section-heading">
+    <h1>Unidades</h1>
+    <fluent-button type="button" appearance="primary" data-open-dialog="create-unit">Nueva unidad</fluent-button>
+  </div>
+  <div class="cards">
+    {% for item in units_data %}
+      {% set unit = item.unit %}
+      <article class="surface stack">
+        <div>
+          <h2><span aria-hidden="true">{{ unit.emoji }}</span> {{ unit.name }}</h2>
+          {% if unit.description %}<p class="muted">{{ unit.description }}</p>{% endif %}
+        </div>
+        <div class="actions">
+          <fluent-badge appearance="tint" color="brand">{{ item.users }} usuarios</fluent-badge>
+          <fluent-badge appearance="tint">{{ item.active_projects }} activos</fluent-badge>
+          <fluent-badge appearance="tint">{{ item.archived_projects }} archivados</fluent-badge>
+        </div>
+        <div><fluent-anchor-button href="{{ url_for('admin.edit_unit', unit_id=unit.id) }}" appearance="outline">Editar unidad</fluent-anchor-button></div>
+      </article>
+    {% else %}
+      <p class="surface muted">Sin unidades registradas.</p>
+    {% endfor %}
+  </div>
+
+  <fluent-dialog id="create-unit" aria-label="Nueva unidad"{% if request.method == 'POST' %} data-initial-open{% endif %}>
+    <fluent-dialog-body>
+      <h2 slot="title">Nueva unidad</h2>
+      <form method="post" class="stack" action="{{ url_for('admin.units') }}">
+        {{ csrf(form) }}
+        {{ unit_fields(form) }}
+        <div class="actions">
+          <fluent-button type="button" appearance="outline" data-close-dialog>Cancelar</fluent-button>
+          <fluent-button type="submit" appearance="primary">Crear unidad</fluent-button>
+        </div>
+      </form>
+    </fluent-dialog-body>
+  </fluent-dialog>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/macros.html' import action_badge, pagination_links %}
+{% block title %}Auditoría · CivicFlow{% endblock %}
+{% block content %}
+  <h1>Registro de actividad</h1>
+  <form method="get" class="surface">
+    <div class="actions">
+      <fluent-text-input class="form-row" name="action" id="action-filter" value="{{ action_filter }}">Acción</fluent-text-input>
+      <fluent-field class="form-row">
+        <fluent-label slot="label">Usuario</fluent-label>
+        <fluent-dropdown slot="input" name="user_id" type="dropdown">
+          <fluent-listbox>
+            <fluent-option value=""{% if not user_filter %} selected{% endif %}>Todos</fluent-option>
+            {% for user in all_users %}
+              <fluent-option value="{{ user.id }}"{% if user_filter == user.id|string %} selected{% endif %}>{{ user.name }}</fluent-option>
+            {% endfor %}
+          </fluent-listbox>
+        </fluent-dropdown>
+      </fluent-field>
+      <fluent-button type="submit" appearance="primary">Filtrar</fluent-button>
+      {% if action_filter or user_filter %}<fluent-anchor-button appearance="subtle" href="{{ url_for('admin.logs') }}">Limpiar filtros</fluent-anchor-button>{% endif %}
+    </div>
+  </form>
+
+  <div class="surface stack">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Registro de actividad">
+      <table aria-label="Registro de actividad">
+        <thead><tr><th scope="col">Usuario</th><th scope="col">Acción</th><th scope="col">Detalle</th><th scope="col">IP</th><th scope="col">Fecha</th></tr></thead>
+        <tbody>
+          {% for log in logs %}
+            <tr>
+              <td>
+                {{ log.user.name if log.user else (log.username or 'Sistema') }}
+                {% if log.user %}<div class="small muted">{{ log.user.email }}</div>{% endif %}
+              </td>
+              <td>{{ action_badge(log.action) }}</td>
+              <td>{{ log.details or '—' }}</td>
+              <td>{{ log.ip_address or '—' }}</td>
+              <td>{{ log.timestamp.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="muted">Sin registros para los filtros seleccionados.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pagination_links(pagination, 'admin.logs', {'action': action_filter, 'user_id': user_filter}) }}
+  </div>
+{% endblock %}

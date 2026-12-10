@@ -1,0 +1,213 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-block-size: 100vh;
+  font: var(--fontSizeBase300, 14px) / var(--lineHeightBase300, 20px) var(--fontFamilyBase, system-ui);
+  color: var(--colorNeutralForeground1, #242424);
+  background: var(--colorNeutralBackground2, #f5f5f5);
+}
+
+h1, h2, h3, p, dl, dd {
+  margin: 0;
+}
+
+h1 {
+  font-size: var(--fontSizeHero700, 28px);
+  line-height: var(--lineHeightHero700, 36px);
+  font-weight: var(--fontWeightSemibold, 600);
+}
+
+h2 {
+  font-size: var(--fontSizeBase500, 20px);
+  line-height: var(--lineHeightBase500, 28px);
+  font-weight: var(--fontWeightSemibold, 600);
+}
+
+.admin-header {
+  background: var(--colorNeutralBackground1, #fff);
+  border-block-end: 1px solid var(--colorNeutralStroke2, #e0e0e0);
+}
+
+.admin-shell, .admin-main {
+  width: min(100%, 74rem);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2rem);
+}
+
+.admin-shell {
+  min-block-size: 3.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacingHorizontalM);
+  padding-block: var(--spacingVerticalXS);
+}
+
+.brand {
+  font-size: var(--fontSizeBase500, 20px);
+  font-weight: var(--fontWeightSemibold, 600);
+}
+
+.admin-main {
+  padding-block: clamp(1.5rem, 5vw, 3rem);
+}
+
+.admin-main[data-public] {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-block-size: 100vh;
+}
+
+.auth-panel {
+  width: min(100%, 27rem);
+}
+
+.edit-panel {
+  width: min(100%, 40rem);
+}
+
+.surface {
+  background: var(--colorNeutralBackground1, #fff);
+  border: 1px solid var(--colorNeutralStroke2, #e0e0e0);
+  border-radius: var(--borderRadiusLarge, 8px);
+  padding: clamp(1rem, 3vw, 1.5rem);
+  min-inline-size: 0;
+}
+
+.stack {
+  display: grid;
+  align-content: start;
+  gap: var(--spacingVerticalL, 16px);
+}
+
+.actions, .section-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacingHorizontalS, 8px);
+}
+
+.section-heading {
+  justify-content: space-between;
+}
+
+.columns, .cards, .metrics {
+  display: grid;
+  gap: var(--spacingHorizontalL, 16px);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+
+.columns {
+  align-items: start;
+}
+
+.metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+
+.metric-value {
+  font-size: var(--fontSizeBase600, 24px);
+  line-height: var(--lineHeightBase600, 32px);
+  font-weight: var(--fontWeightSemibold, 600);
+}
+
+.muted {
+  color: var(--colorNeutralForeground3, #616161);
+}
+
+.small, .field-error {
+  font-size: var(--fontSizeBase200, 12px);
+  line-height: var(--lineHeightBase200, 16px);
+}
+
+.field-error {
+  color: var(--colorPaletteRedForeground1, #a4262c);
+}
+
+.admin-field {
+  display: grid;
+  gap: var(--spacingVerticalXXS);
+}
+
+.admin-field fluent-text-input, .admin-field fluent-textarea {
+  width: 100%;
+}
+
+fluent-textarea::part(control) {
+  min-block-size: 4.5rem;
+}
+
+.form-row {
+  min-inline-size: min(100%, 12rem);
+}
+
+.unit-color-editor {
+  position: relative;
+}
+
+.unit-color-picker {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 34rem;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+th, td {
+  padding: var(--spacingVerticalS, 8px) var(--spacingHorizontalS, 8px);
+  border-block-end: 1px solid var(--colorNeutralStroke2, #e0e0e0);
+  text-align: start;
+}
+
+th {
+  font-weight: var(--fontWeightSemibold, 600);
+}
+
+.table-scroll:focus-visible, .skip-link:focus-visible {
+  outline: 2px solid var(--colorStrokeFocus2, #242424);
+  outline-offset: 2px;
+}
+
+.admin-nav [aria-current="page"] {
+  box-shadow: inset 0 -2px var(--colorBrandStroke1);
+  border-radius: var(--borderRadiusMedium);
+}
+
+.skip-link {
+  position: fixed;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  padding: var(--spacingVerticalS, 8px) var(--spacingHorizontalM, 12px);
+  background: var(--colorNeutralBackground1, #fff);
+  translate: 0 -150%;
+}
+
+.skip-link:focus {
+  translate: none;
+}
+
+fluent-dialog:not(:defined) {
+  display: none;
+}
+
+fluent-dialog::part(control) {
+  max-block-size: calc(100dvh - 2rem);
+}

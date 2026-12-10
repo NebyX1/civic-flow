@@ -1,0 +1,21 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/macros.html' import field, csrf, flash_messages with context %}
+{% block title %}Verificación · CivicFlow{% endblock %}
+{% block content %}
+  <section class="surface stack auth-panel">
+    <div>
+      <p class="muted">CivicFlow · Administración</p>
+      <h1>Verificación en dos pasos</h1>
+    </div>
+    <p>Ingresa el código de 6 dígitos que enviamos a tu correo.</p>
+    {{ flash_messages() }}
+    <form method="post" class="stack" action="{{ url_for('admin.verify_2fa') }}">
+      {{ csrf(form) }}
+      {{ field(form.code, label='Código de verificación', autocomplete='one-time-code', pattern='[0-9]{6}', maxlength=6, numeric=true) }}
+      <div class="actions">
+        <fluent-button type="submit" appearance="primary">Verificar código</fluent-button>
+        <fluent-anchor-button appearance="subtle" href="{{ url_for('admin.login') }}">Volver</fluent-anchor-button>
+      </div>
+    </form>
+  </section>
+{% endblock %}

@@ -1,0 +1,318 @@
+.kanban {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(min(16.5rem, 78vw), 1fr);
+  gap: 1rem;
+  min-inline-size: 0;
+  overflow-x: auto;
+  padding: 4px 4px 1rem;
+  scroll-padding-inline: 4px;
+}
+
+.kanban-column {
+  --lane-accent: var(--colorNeutralForeground3);
+  --lane-border: color-mix(in srgb, var(--lane-accent) 16%, var(--colorNeutralStroke2));
+  --lane-tint: color-mix(in srgb, var(--lane-accent) 7%, var(--colorNeutralBackground1));
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 20.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--lane-border);
+  border-radius: 1rem;
+  background-color: var(--lane-tint);
+  background-image: linear-gradient(175deg, transparent 10%, var(--colorNeutralBackground3) 88%);
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.kanban-column[data-status="in_progress"] { --lane-accent: var(--colorBrandForeground1); }
+.kanban-column[data-status="review"] { --lane-accent: var(--colorPalettePurpleBorderActive); }
+.kanban-column[data-status="blocked"] { --lane-accent: var(--colorStatusDangerForeground1); }
+.kanban-column[data-status="done"] { --lane-accent: var(--colorStatusSuccessForeground1); }
+
+.kanban-column-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  margin-block-end: 0.75rem;
+  padding: 0 0.2rem 0.6rem;
+  border-block-end: 1px solid var(--lane-border);
+}
+
+.kanban-column-title {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.kanban-status-dot {
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  margin-inline: 0.25rem 0.125rem;
+  border-radius: 50%;
+  background: var(--lane-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lane-accent) 14%, transparent);
+}
+
+.kanban-column-header .kanban-count {
+  flex: none;
+  min-inline-size: 1.45rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--borderRadiusCircular);
+  background: color-mix(in srgb, var(--lane-accent) 12%, var(--colorNeutralBackground1));
+  color: var(--colorNeutralForeground2);
+  font-size: var(--fontSizeBase200);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fontWeightSemibold);
+  text-align: center;
+}
+
+.kanban-add.fui-Button {
+  flex: none;
+  margin-inline-start: auto;
+  border-radius: 0.45rem;
+  color: var(--colorNeutralForeground2);
+}
+
+.kanban-tasks {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.kanban-tasks .kanban-empty {
+  display: grid;
+  place-content: center;
+  min-block-size: 4rem;
+  margin-block-start: 0.25rem;
+  border: 1px dashed var(--lane-border);
+  border-radius: 0.7rem;
+  color: var(--colorNeutralForeground3);
+}
+
+.kanban-column .kanban-drop-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-block-size: 2.25rem;
+  margin-block-start: 0.75rem;
+  border: 1px dashed var(--lane-accent);
+  border-radius: 0.65rem;
+  color: var(--colorNeutralForeground1);
+  background: color-mix(in srgb, var(--lane-accent) 12%, var(--colorNeutralBackground1));
+  font-weight: var(--fontWeightSemibold);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.kanban-drop-hint svg {
+  font-size: 1rem;
+  color: var(--lane-accent);
+}
+
+.kanban-column[data-drag-over] {
+  border-color: var(--lane-accent);
+  background-color: color-mix(in srgb, var(--lane-accent) 18%, var(--colorNeutralBackground1));
+  box-shadow: inset 0 0 0 1px var(--lane-accent), 0 3px 10px color-mix(in srgb, var(--lane-accent) 15%, transparent);
+}
+
+.kanban-column[data-drag-over] .kanban-drop-hint { opacity: 1; }
+.kanban-column[data-drag-over] .kanban-empty { opacity: 0; }
+
+.kanban-task {
+  position: relative;
+  min-inline-size: 0;
+  scroll-margin: 0.35rem;
+  border-radius: 0.8rem;
+}
+
+.task-card.fui-Card {
+  --task-accent: var(--colorBrandStroke1);
+  position: relative;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 0.72rem 0.875rem 0.78rem;
+  gap: 0.625rem;
+  border: 1px solid var(--colorNeutralStroke2);
+  border-radius: 0.8rem;
+  background: var(--colorNeutralBackground1);
+  box-shadow: 0 1px 2px var(--colorNeutralShadowAmbient), 0 3px 8px var(--colorNeutralShadowAmbientLighter);
+  overflow-wrap: anywhere;
+  transition: box-shadow 180ms ease, border-color 180ms ease, opacity 130ms ease;
+}
+
+.task-card[data-priority="low"] { --task-accent: var(--colorNeutralStrokeAccessible); }
+.task-card[data-priority="high"] { --task-accent: var(--colorStatusWarningBorderActive); }
+.task-card:is([data-priority="urgent"], [data-priority="critical"]) { --task-accent: var(--colorStatusDangerBorderActive); }
+
+.task-card::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0.92rem;
+  inset-inline-start: 0;
+  inline-size: 3px;
+  block-size: 1.25rem;
+  border-radius: 0 3px 3px 0;
+  background: var(--task-accent);
+  pointer-events: none;
+}
+
+.task-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-block-size: 1.875rem;
+}
+
+.task-card-top > .fui-Badge {
+  padding-inline: 0.5rem;
+  font-weight: var(--fontWeightSemibold);
+}
+
+.task-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.task-actions .fui-Button {
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 0.4rem;
+  color: var(--colorNeutralForeground3);
+}
+
+.task-actions .task-delete:hover {
+  color: var(--colorStatusDangerForeground1);
+  background: var(--colorStatusDangerBackground1);
+}
+
+.task-actions .drag-handle {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
+  background: var(--colorNeutralBackground3);
+  color: var(--colorNeutralForeground2);
+}
+
+.task-actions .drag-handle:is(:hover, :focus-visible) {
+  background: var(--colorBrandBackground2);
+  color: var(--colorBrandForeground2);
+}
+
+.kanban[data-dragging], .kanban[data-dragging] *, .task-actions .drag-handle:active {
+  cursor: grabbing;
+}
+
+.task-title.fui-Subtitle2 {
+  font-size: var(--fontSizeBase400);
+  line-height: 1.36;
+  font-weight: var(--fontWeightSemibold);
+  color: var(--colorNeutralForeground1);
+}
+
+.task-open.fui-Button {
+  display: inline;
+  min-inline-size: 0;
+  min-block-size: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.task-open.fui-Button:hover { color: var(--colorBrandForegroundLinkHover); }
+
+.task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  margin-block-start: 0.1rem;
+  padding-block-start: 0.6rem;
+  border-block-start: 1px solid var(--colorNeutralStroke2);
+  color: var(--colorNeutralForeground2);
+}
+
+.task-meta .task-owner, .task-meta .task-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-inline-size: 0;
+  font-weight: var(--fontWeightSemibold);
+}
+
+.task-owner .fui-Avatar, .task-date svg { flex: none; }
+
+.task-meta .task-date {
+  margin-inline-start: auto;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.4rem;
+  background-color: var(--colorNeutralBackground3);
+}
+
+.task-date svg { font-size: 0.875rem; }
+
+.kanban:not([data-dragging]) .task-card:hover, .task-card:focus-within {
+  box-shadow: var(--shadow8);
+  border-color: var(--colorNeutralStroke1);
+}
+
+.kanban-task:has(.drag-handle:focus-visible) {
+  outline: 2px solid var(--colorStrokeFocus2);
+  outline-offset: 2px;
+}
+
+.kanban-task[data-dragging]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px dashed var(--lane-accent);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--lane-accent) 7%, var(--lane-tint));
+  pointer-events: none;
+}
+
+.kanban-task[data-dragging] .task-card { opacity: 0.14; }
+.kanban-task-settling { opacity: 0; }
+
+.kanban-preview .task-card {
+  border-color: var(--colorBrandStroke1);
+  box-shadow: var(--shadow28), 0 0 0 2px color-mix(in srgb, var(--colorBrandStroke1) 14%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kanban-preview .task-card {
+    animation: kanban-pick-up 170ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  }
+
+  .kanban-overlay-settling .kanban-preview .task-card {
+    animation: kanban-set-down 220ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  }
+}
+
+@keyframes kanban-pick-up {
+  from { transform: none; }
+  to { transform: translateY(-5px) scale(1.025); }
+}
+
+@keyframes kanban-set-down {
+  from { transform: translateY(-5px) scale(1.025); }
+  to { transform: none; }
+}
+
+@media (forced-colors: active) {
+  .kanban-column[data-drag-over] { border-color: Highlight; }
+  .kanban-task[data-dragging]::before { border-color: Highlight; }
+}

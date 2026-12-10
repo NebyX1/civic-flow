@@ -1,0 +1,92 @@
+{% macro csrf(form) %}
+  <input type="hidden" name="{{ form.csrf_token.name }}" value="{{ form.csrf_token.current_token }}">
+{% endmacro %}
+
+{% macro flash_messages() %}
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <fluent-message-bar intent="{{ category if category in ['error', 'warning', 'success'] else 'info' }}">{{ message }}</fluent-message-bar>
+  {% endfor %}
+{% endmacro %}
+
+{% macro errors(field) %}
+  {% if field.errors %}
+    <ul class="field-error" id="{{ field.id }}-errors" role="alert">
+      {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+{% endmacro %}
+
+{% macro field(field, kind='text', label=none, autocomplete=none, placeholder=none, pattern=none, maxlength=none, numeric=false) %}
+  <div class="admin-field">
+    <fluent-text-input name="{{ field.name }}" id="{{ field.id }}" type="{{ kind }}"
+      {% if kind != 'password' %}value="{{ field._value() }}"{% endif %}
+      {% if field.flags.required %}required{% endif %}
+      {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+      {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+      {% if pattern %}pattern="{{ pattern }}"{% endif %}
+      {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+      {% if numeric %}data-input-mode="numeric"{% endif %}
+      {% if field.errors %}aria-invalid="true" aria-describedby="{{ field.id }}-errors"{% endif %}>
+      {{ label or field.label.text }}
+    </fluent-text-input>
+    {{ errors(field) }}
+  </div>
+{% endmacro %}
+
+{% macro select_field(field) %}
+  {% set choices = field.iter_choices() | list %}
+  {% set selected_choices = choices | map(attribute=2) | list %}
+  <div class="admin-field">
+    <fluent-field>
+      <fluent-label slot="label">{{ field.label.text }}</fluent-label>
+      <fluent-dropdown slot="input" name="{{ field.name }}" id="{{ field.id }}" type="dropdown"{% if field.flags.required %} required{% endif %}>
+        <fluent-listbox>
+          {% for value, label, selected, _ in choices %}
+            <fluent-option value="{{ value }}"{% if selected or (loop.first and true not in selected_choices) %} selected{% endif %}>{{ label }}</fluent-option>
+          {% endfor %}
+        </fluent-listbox>
+      </fluent-dropdown>
+    </fluent-field>
+    {{ errors(field) }}
+  </div>
+{% endmacro %}
+
+{% macro user_fields(form, editing=false) %}
+  {{ field(form.name, maxlength=100) }}
+  {{ field(form.email, kind='email', maxlength=150) }}
+  {{ field(form.password, kind='password', autocomplete='new-password', maxlength=128, placeholder='Opcional' if editing else 'Mínimo 8 caracteres') }}
+  <div class="columns">{{ select_field(form.role) }}{{ select_field(form.unit_id) }}</div>
+{% endmacro %}
+
+{% macro unit_fields(form) %}
+  {{ field(form.name, maxlength=150) }}
+  <div class="admin-field">
+    <fluent-textarea name="{{ form.description.name }}" id="{{ form.description.id }}" maxlength="500" resize="vertical"><fluent-label slot="label">{{ form.description.label.text }}</fluent-label>{{ form.description._value() }}</fluent-textarea>
+    {{ errors(form.description) }}
+  </div>
+  <div class="columns">
+    <div class="unit-color-editor admin-field">
+      {{ field(form.color, placeholder='#6366f1', maxlength=20) }}
+      <input class="unit-color-picker" type="color" tabindex="-1" aria-hidden="true" value="#6366f1">
+      <fluent-button type="button" appearance="outline" data-pick-color>Elegir color</fluent-button>
+    </div>
+    {{ field(form.emoji, placeholder='🏛️', maxlength=16) }}
+  </div>
+{% endmacro %}
+
+{% macro pagination_links(pagination, endpoint, filters={}) %}
+  {% if pagination.pages > 1 %}
+    <nav class="section-heading" aria-label="Paginación">
+      <span class="small muted">Página {{ pagination.page }} de {{ pagination.pages }} · {{ pagination.total }} registros</span>
+      <div class="actions">
+        {% if pagination.has_prev %}<fluent-anchor-button appearance="outline" href="{{ url_for(endpoint, page=pagination.prev_num, **filters) }}">Anterior</fluent-anchor-button>{% endif %}
+        {% if pagination.has_next %}<fluent-anchor-button appearance="outline" href="{{ url_for(endpoint, page=pagination.next_num, **filters) }}">Siguiente</fluent-anchor-button>{% endif %}
+      </div>
+    </nav>
+  {% endif %}
+{% endmacro %}
+
+{% macro action_badge(action) %}
+  {% set color = 'danger' if 'delete' in action or 'deactivate' in action else 'success' if 'create' in action else 'brand' %}
+  <fluent-badge appearance="tint" color="{{ color }}">{{ action }}</fluent-badge>
+{% endmacro %}

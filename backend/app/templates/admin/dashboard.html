@@ -1,0 +1,68 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/macros.html' import action_badge %}
+{% block title %}Panel · CivicFlow{% endblock %}
+{% block content %}
+  <h1>Panel de administración</h1>
+  <dl class="metrics">
+    {% for label, value in [('Usuarios activos', total_users), ('Unidades', total_units), ('Proyectos activos', active_projects), ('Tareas', total_tasks)] %}
+      <div class="surface">
+        <dt class="muted">{{ label }}</dt>
+        <dd class="metric-value">{{ value }}</dd>
+      </div>
+    {% endfor %}
+  </dl>
+
+  <div class="columns">
+    <section class="surface stack">
+      <h2>Tareas por estado</h2>
+      {% for key, label in [('todo', 'Pendientes'), ('in_progress', 'En progreso'), ('review', 'En revisión'), ('done', 'Completadas')] %}
+        {% set count = tasks_by_status.get(key, 0) %}
+        <div>
+          <div class="section-heading"><span>{{ label }}</span><span>{{ count }}</span></div>
+          <fluent-progress-bar aria-label="{{ label }}" max="{{ total_tasks or 1 }}" value="{{ count }}"></fluent-progress-bar>
+        </div>
+      {% endfor %}
+    </section>
+    <section class="surface stack">
+      <div class="section-heading">
+        <h2>Unidades</h2>
+        <fluent-link href="{{ url_for('admin.units') }}">Ver todas</fluent-link>
+      </div>
+      {% for unit in units_summary %}
+        <div class="actions">
+          <span aria-hidden="true">{{ unit.emoji }}</span>
+          <div>
+            <p><strong>{{ unit.name }}</strong></p>
+            <p class="small muted">{{ unit.active_projects }} proyectos activos · {{ unit.users }} usuarios</p>
+          </div>
+        </div>
+      {% else %}
+        <p class="muted">Sin unidades registradas.</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <section class="surface stack">
+    <div class="section-heading">
+      <h2>Actividad reciente</h2>
+      {% if current_user.is_super_admin %}<fluent-link href="{{ url_for('admin.logs') }}">Ver auditoría</fluent-link>{% endif %}
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Actividad reciente">
+      <table aria-label="Actividad reciente">
+        <thead><tr><th scope="col">Usuario</th><th scope="col">Acción</th><th scope="col">IP</th><th scope="col">Fecha</th></tr></thead>
+        <tbody>
+          {% for log in recent_logs %}
+            <tr>
+              <td>{{ log.user.name if log.user else (log.username or '—') }}</td>
+              <td>{{ action_badge(log.action) }}</td>
+              <td>{{ log.ip_address or '—' }}</td>
+              <td>{{ log.timestamp.strftime('%d/%m/%Y %H:%M') }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4" class="muted">Sin actividad reciente.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/macros.html' import csrf, user_fields, pagination_links with context %}
+{% block title %}Usuarios · CivicFlow{% endblock %}
+{% block content %}
+  <div class="section-heading">
+    <h1>Usuarios</h1>
+    <fluent-button type="button" appearance="primary" data-open-dialog="create-user">Nuevo usuario</fluent-button>
+  </div>
+
+  <div class="surface stack">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Usuarios registrados">
+      <table aria-label="Usuarios registrados">
+        <thead>
+          <tr>
+            {% for label in ['Nombre', 'Correo', 'Rol', 'Unidad', 'Estado', 'Acciones'] %}
+              <th scope="col">{{ label }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% set role_labels = {'super_admin': 'Superadministrador', 'admin': 'Administrador', 'user': 'Usuario'} %}
+          {% for user in users %}
+            <tr>
+              <td>{{ user.name }}</td>
+              <td>{{ user.email }}</td>
+              <td><fluent-badge appearance="tint" color="{{ 'brand' if user.is_admin else 'informative' }}">{{ role_labels.get(user.role, user.role) }}</fluent-badge></td>
+              <td>{{ user.unit.name if user.unit else '—' }}</td>
+              <td><fluent-badge appearance="tint" color="{{ 'success' if user.is_active else 'informative' }}">{{ 'Activo' if user.is_active else 'Inactivo' }}</fluent-badge></td>
+              <td>
+                <div class="actions">
+                  <fluent-anchor-button size="small" appearance="subtle" href="{{ url_for('admin.edit_user', user_id=user.id) }}">Editar</fluent-anchor-button>
+                  {% if user.id != current_user.id %}
+                    <form method="post" action="{{ url_for('admin.toggle_user', user_id=user.id) }}" data-confirm="{{ '¿Desactivar' if user.is_active else '¿Activar' }} a {{ user.name }}?">
+                      {{ csrf(form) }}
+                      <fluent-button size="small" appearance="subtle" type="submit">{{ 'Desactivar' if user.is_active else 'Activar' }}</fluent-button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin.delete_user', user_id=user.id) }}" data-confirm="¿Eliminar permanentemente a {{ user.name }}?">
+                      {{ csrf(form) }}
+                      <fluent-button size="small" appearance="subtle" type="submit">Eliminar</fluent-button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="muted">Sin usuarios registrados.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pagination_links(pagination, 'admin.users') }}
+  </div>
+
+  <fluent-dialog id="create-user" aria-label="Nuevo usuario"{% if request.method == 'POST' %} data-initial-open{% endif %}>
+    <fluent-dialog-body>
+      <h2 slot="title">Nuevo usuario</h2>
+      <form method="post" class="stack" action="{{ url_for('admin.users') }}">
+        {{ csrf(form) }}
+        {{ user_fields(form) }}
+        <div class="actions">
+          <fluent-button type="button" appearance="outline" data-close-dialog>Cancelar</fluent-button>
+          <fluent-button type="submit" appearance="primary">Crear usuario</fluent-button>
+        </div>
+      </form>
+    </fluent-dialog-body>
+  </fluent-dialog>
+{% endblock %}

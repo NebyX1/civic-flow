@@ -1,0 +1,19 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/macros.html' import field, csrf, flash_messages with context %}
+{% block title %}Iniciar sesión · CivicFlow{% endblock %}
+{% block content %}
+  <section class="surface stack auth-panel">
+    <div>
+      <p class="muted">CivicFlow · Administración</p>
+      <h1>Iniciar sesión</h1>
+    </div>
+    {{ flash_messages() }}
+    <form method="post" class="stack" action="{{ url_for('admin.login') }}">
+      {{ csrf(form) }}
+      {{ field(form.email, kind='email', autocomplete='username') }}
+      {{ field(form.password, kind='password', autocomplete='current-password') }}
+      {{ field(form.captcha, label='Verificación: ' ~ captcha_question, autocomplete='off', pattern='[0-9]+', numeric=true) }}
+      <fluent-button type="submit" appearance="primary">Iniciar sesión</fluent-button>
+    </form>
+  </section>
+{% endblock %}

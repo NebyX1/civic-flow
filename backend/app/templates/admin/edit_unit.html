@@ -1,0 +1,17 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/macros.html' import csrf, unit_fields %}
+{% block title %}Editar unidad · CivicFlow{% endblock %}
+{% block content %}
+  <div><fluent-anchor-button appearance="subtle" href="{{ url_for('admin.units') }}">Volver a unidades</fluent-anchor-button></div>
+  <section class="surface stack edit-panel">
+    <div><h1>Editar unidad</h1><p class="muted">{{ unit.name }}</p></div>
+    <form method="post" class="stack">
+      {{ csrf(form) }}
+      {{ unit_fields(form) }}
+      <div class="actions">
+        <fluent-anchor-button appearance="outline" href="{{ url_for('admin.units') }}">Cancelar</fluent-anchor-button>
+        <fluent-button type="submit" appearance="primary">Guardar cambios</fluent-button>
+      </div>
+    </form>
+  </section>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% from 'admin/macros.html' import flash_messages with context %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CivicFlow · Administración{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('favicon_svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='admin/admin.css') }}">
+  <script type="module" src="{{ url_for('static', filename='admin/components.js') }}"></script>
+</head>
+<body>
+  <a class="skip-link" href="#admin-main">Saltar al contenido</a>
+  {% if current_user.is_authenticated %}
+    {% set endpoint = request.endpoint or '' %}
+    <header class="admin-header">
+      <div class="admin-shell">
+        <fluent-link class="brand" href="{{ url_for('admin.dashboard') }}">CivicFlow</fluent-link>
+        <nav class="actions admin-nav" aria-label="Administración">
+          <fluent-anchor-button appearance="subtle" href="{{ url_for('admin.dashboard') }}"{% if endpoint == 'admin.dashboard' %} aria-current="page"{% endif %}>Panel</fluent-anchor-button>
+          <fluent-anchor-button appearance="subtle" href="{{ url_for('admin.users') }}"{% if endpoint in ['admin.users', 'admin.edit_user'] %} aria-current="page"{% endif %}>Usuarios</fluent-anchor-button>
+          <fluent-anchor-button appearance="subtle" href="{{ url_for('admin.units') }}"{% if endpoint in ['admin.units', 'admin.edit_unit'] %} aria-current="page"{% endif %}>Unidades</fluent-anchor-button>
+          {% if current_user.is_super_admin %}
+            <fluent-anchor-button appearance="subtle" href="{{ url_for('admin.logs') }}"{% if endpoint == 'admin.logs' %} aria-current="page"{% endif %}>Auditoría</fluent-anchor-button>
+          {% endif %}
+        </nav>
+        <div class="actions">
+          <span class="small">{{ current_user.name }}</span>
+          <fluent-anchor-button appearance="outline" href="{{ url_for('admin.logout') }}">Cerrar sesión</fluent-anchor-button>
+        </div>
+      </div>
+    </header>
+  {% endif %}
+  <main id="admin-main" class="admin-main stack"{% if not current_user.is_authenticated %} data-public{% endif %}>
+    {% if current_user.is_authenticated %}{{ flash_messages() }}{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <fluent-dialog id="confirm-action" type="alert" aria-label="Confirmar acción">
+    <fluent-dialog-body>
+      <h2 slot="title">Confirmar acción</h2>
+      <p data-confirm-message></p>
+      <fluent-button slot="action" type="button" appearance="outline" data-close-dialog>Cancelar</fluent-button>
+      <fluent-button slot="action" type="button" appearance="primary" data-confirm-submit>Confirmar</fluent-button>
+    </fluent-dialog-body>
+  </fluent-dialog>
+</body>
+</html>

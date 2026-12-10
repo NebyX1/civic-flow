@@ -1,0 +1,23 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/macros.html' import csrf, user_fields %}
+{% block title %}Editar usuario · CivicFlow{% endblock %}
+{% block content %}
+  <div><fluent-anchor-button appearance="subtle" href="{{ url_for('admin.users') }}">Volver a usuarios</fluent-anchor-button></div>
+  <section class="surface stack edit-panel">
+    <div><h1>Editar usuario</h1><p class="muted">{{ edit_user.name }}</p></div>
+    <form method="post" class="stack">
+      {{ csrf(form) }}
+      {{ user_fields(form, editing=true) }}
+      <div class="actions">
+        <fluent-anchor-button appearance="outline" href="{{ url_for('admin.users') }}">Cancelar</fluent-anchor-button>
+        <fluent-button type="submit" appearance="primary">Guardar cambios</fluent-button>
+      </div>
+    </form>
+    {% if edit_user.id != current_user.id %}
+      <form method="post" action="{{ url_for('admin.delete_user', user_id=edit_user.id) }}" data-confirm="¿Eliminar permanentemente a {{ edit_user.name }}?">
+        {{ csrf(form) }}
+        <fluent-button type="submit" appearance="outline">Eliminar usuario</fluent-button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

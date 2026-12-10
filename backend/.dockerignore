@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+node_modules/
+public/admin/components.js
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Database
+instance/
+uploads/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Tests
+.pytest_cache/
+htmlcov/
+.coverage
+
+# Editor
+.git/
+.vscode/
+.idea/
+*.swp
+
+# Migrations (uncomment if you prefer to not bake in migration files)
+# migrations/versions/
+
+# Docs / dev files
+README.md
+Instrutions.txt
+*.txt.bak
