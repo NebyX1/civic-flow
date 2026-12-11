@@ -5,6 +5,7 @@ CivicFlow permite gestionar proyectos, tareas y obras de la Intendencia Departam
 - [Frontend](frontend/README.md) con React, TypeScript y Fluent UI.
 - [Backend](backend/README.md) con Flask, API REST, panel administrativo y migraciones de base de datos.
 - [Arquitectura](arquitectura.md) del sistema.
+- [Planificación](docs/planificacion.md) integrada a los tableros.
 
 ## Prueba local
 

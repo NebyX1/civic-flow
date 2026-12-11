@@ -17,7 +17,7 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
   const token = useAuth.getState().token;
-  if (token) config.headers['Authorization'] = `Bearer ${token}`;
+  if (token && !config.headers.get('Authorization')) config.headers.set('Authorization', `Bearer ${token}`);
   return config;
 });
 
@@ -27,7 +27,7 @@ api.interceptors.response.use(
     const status = error.response?.status;
     const { token, logout } = useAuth.getState();
 
-    if (status === 401 && token) {
+    if (status === 401 && token && error.config?.headers?.get?.('Authorization') === `Bearer ${token}`) {
       toast.error('Sesión expirada. Por favor, inicia sesión de nuevo.');
       logout();
     }

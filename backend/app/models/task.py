@@ -1,11 +1,12 @@
 from datetime import datetime, timezone
 from ..extensions import db
+from .planning import PlanningFields
 
 TASK_STATUSES = ('todo', 'in_progress', 'review', 'done')
 TASK_PRIORITIES = ('low', 'medium', 'high', 'urgent')
 
 
-class Task(db.Model):
+class Task(PlanningFields, db.Model):
     """Task / action item belonging to a project."""
 
     __tablename__ = 'tasks'
@@ -41,8 +42,18 @@ class Task(db.Model):
         nullable=False,
     )
 
+    __table_args__ = (
+        db.Index('ix_tasks_planned_start', 'planned_start'),
+        db.Index('ix_tasks_due_date', 'due_date'),
+    )
+
     # Relationships
     project = db.relationship('Project', back_populates='tasks', lazy='joined')
+
+    collaborations = db.relationship(
+        'TaskCollaboration', back_populates='task', cascade='all, delete-orphan',
+    )
+    creation_requests = db.relationship('TaskCreation')
 
     def to_dict(self) -> dict:
         return {
@@ -56,6 +67,7 @@ class Task(db.Model):
             'due_date': self.due_date.isoformat() if self.due_date else None,
             'created_at': self.created_at.isoformat(),
             'updated_at': self.updated_at.isoformat(),
+            **self.planning_dict(self.project.unit_id),
         }
 
     def __repr__(self) -> str:

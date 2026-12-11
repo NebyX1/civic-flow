@@ -13,6 +13,7 @@ import { ProtectedRoute, LoginGuard, RoleHomeRedirect } from './Middleware';
 const AreaProjects = lazy(() => import('../pages/AreaProjects'));
 const AdminAreas = lazy(() => import('../pages/AdminAreas'));
 const WorksBoard = lazy(() => import('../pages/WorksBoard'));
+const Planning = lazy(() => import('../pages/Planning'));
 const WorkKanban = lazy(() => import('../pages/WorkKanban'));
 const WorkKPIs = lazy(() => import('../pages/WorkKPIs'));
 const Board = lazy(() => import('../pages/Board'));
@@ -32,6 +33,7 @@ const router = createBrowserRouter(
       {/* All authenticated users */}
       <Route index element={<ProtectedRoute><RoleHomeRedirect /></ProtectedRoute>} />
       <Route path="/area" element={<ProtectedRoute><AreaProjects /></ProtectedRoute>} />
+      <Route path="/planning" element={<ProtectedRoute><Planning /></ProtectedRoute>} />
       <Route path="/works" element={<ProtectedRoute><WorksBoard /></ProtectedRoute>} />
       <Route path="/works/:workId/board" element={<ProtectedRoute><WorkKanban /></ProtectedRoute>} />
       <Route path="/works/:workId/kpis" element={<ProtectedRoute><WorkKPIs /></ProtectedRoute>} />

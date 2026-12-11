@@ -13,6 +13,7 @@ from ..extensions import db
 _ph = PasswordHasher()
 
 USER_ROLES = ('super_admin', 'admin', 'user')
+PLANNING_ACCESS = ('member', 'manager', 'executive')
 
 
 class User(UserMixin, db.Model):
@@ -34,6 +35,7 @@ class User(UserMixin, db.Model):
         nullable=True,
     )
     is_active = db.Column(db.Boolean, default=True, nullable=False)
+    planning_access = db.Column(db.String(12), default='member', server_default='member', nullable=False)
     created_at = db.Column(
         db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
     )
@@ -97,6 +99,7 @@ class User(UserMixin, db.Model):
             'unit_color': self.unit.color if self.unit else None,
             'unit_emoji': self.unit.emoji if self.unit else None,
             'is_active': self.is_active,
+            'planning_access': self.planning_access,
             'created_at': self.created_at.isoformat(),
             'last_login': self.last_login.isoformat() if self.last_login else None,
         }

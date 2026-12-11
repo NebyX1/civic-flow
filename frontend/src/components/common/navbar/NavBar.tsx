@@ -5,7 +5,7 @@ import {
   MenuTrigger, OverlayDrawer, Subtitle2, Tooltip,
 } from '@fluentui/react-components';
 import {
-  ArchiveRegular, DismissRegular, GridRegular, NavigationRegular, PersonRegular,
+  ArchiveRegular, CalendarLtrRegular, DismissRegular, GridRegular, NavigationRegular, PersonRegular,
   SettingsRegular, SignOutRegular, WeatherMoonRegular, WeatherSunnyRegular,
 } from '@fluentui/react-icons';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -61,6 +61,7 @@ const NavBar = ({ dark, onToggleTheme }: { dark: boolean; onToggleTheme: () => v
   const user = useAuth((state) => state.user);
   const links = [
     { to: user?.role === 'user' ? '/area' : '/admin/areas', label: user?.role === 'user' ? 'Mi área' : 'Áreas', icon: <GridRegular /> },
+    { to: '/planning', label: 'Planificación', icon: <CalendarLtrRegular /> },
     { to: '/archived', label: 'Archivados', icon: <ArchiveRegular /> },
   ];
   const themeLabel = dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';

@@ -117,6 +117,8 @@ def create_app(config_class=Config):
         sync_schema,
         repair_alembic,
     )
+    from .planning_access_command import planning_access
+    app.cli.add_command(planning_access)
     app.cli.add_command(create_admin)
     app.cli.add_command(init_db)
     app.cli.add_command(seed_demo)

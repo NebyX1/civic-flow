@@ -72,6 +72,41 @@ def run_migrations_offline():
         context.run_migrations()
 
 
+def sqlite_include_object(connection, include_object=None):
+    # SQLite executes the inline SET NULL clauses, but the SQLAlchemy
+    # inspector gets their actions only for table-level FK declarations.
+    verified = set()
+    for table_name in ('tasks', 'work_tasks'):
+        table = get_metadata().tables.get(table_name)
+        if table is None or not any(
+            tuple(fk.column_keys) == ('assignee_id',)
+            and fk.elements[0].target_fullname == 'users.id'
+            and fk.ondelete == 'SET NULL'
+            and fk.onupdate in (None, 'NO ACTION')
+            for fk in table.foreign_key_constraints
+        ):
+            continue
+        keys = connection.exec_driver_sql(f'PRAGMA foreign_key_list({table_name})').mappings()
+        if any(
+            key['from'] == 'assignee_id' and key['table'] == 'users' and key['to'] == 'id'
+            and key['on_delete'] == 'SET NULL' and key['on_update'] == 'NO ACTION'
+            for key in keys
+        ):
+            verified.add(table_name)
+
+    def include(obj, name, type_, reflected, compare_to):
+        matching = (
+            type_ == 'foreign_key_constraint' and obj.table.name in verified
+            and tuple(obj.column_keys) == ('assignee_id',)
+            and obj.elements[0].target_fullname == 'users.id'
+        )
+        return not matching and (
+            include_object is None or include_object(obj, name, type_, reflected, compare_to)
+        )
+
+    return include
+
+
 def run_migrations_online():
     """Run migrations in 'online' mode.
 
@@ -97,6 +132,12 @@ def run_migrations_online():
     connectable = get_engine()
 
     with connectable.connect() as connection:
+        if connection.dialect.name == 'sqlite':
+            conf_args = {
+                **conf_args,
+                "include_object": sqlite_include_object(connection, conf_args.get("include_object")),
+            }
+            connection.rollback()
         context.configure(
             connection=connection,
             target_metadata=get_metadata(),

@@ -1,5 +1,6 @@
 ﻿import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '../notifications';
+import { PLANNING_KEY } from './usePlanning';
 import api from '../axios';
 import type { Task, CreateTaskInput, UpdateTaskInput, TaskStatus } from '../../types';
 
@@ -52,13 +53,18 @@ const handleError = (error: unknown, fallback: string) => {
 
 export const useCreateTask = () => {
   const qc = useQueryClient();
-  return useMutation<Task, Error, CreateTaskInput>({
-    mutationFn: async (payload) => {
-      const { data } = await api.post<{ task: Task }>('/tasks', payload);
+  return useMutation<Task, Error, CreateTaskInput & { requestKey?: string }>({
+    mutationFn: async ({ requestKey, ...payload }) => {
+      const { data } = await api.post<{ task: Task }>('/tasks', payload, {
+        headers: requestKey ? { 'Idempotency-Key': requestKey } : undefined,
+      });
       return data.task;
     },
     onSuccess: (task) => {
       qc.invalidateQueries({ queryKey: taskKey(task.project_id) });
+      qc.invalidateQueries({ queryKey: PLANNING_KEY });
+      qc.invalidateQueries({ queryKey: ['projects'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'dashboard'] });
       toast.success('Tarea creada con Ã©xito.');
     },
     onError: (e) => handleError(e, 'Error al crear tarea'),
@@ -74,6 +80,9 @@ export const useUpdateTask = () => {
     },
     onSuccess: (task) => {
       qc.invalidateQueries({ queryKey: taskKey(task.project_id) });
+      qc.invalidateQueries({ queryKey: PLANNING_KEY });
+      qc.invalidateQueries({ queryKey: ['projects'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'dashboard'] });
     },
     onError: (e) => handleError(e, 'Error al actualizar tarea'),
   });
@@ -102,14 +111,20 @@ export const useUpdateTaskStatus = () => {
       );
       return { previous };
     },
-    onError: (e, { projectId }, context) => {
-      if (context?.previous) {
-        qc.setQueryData(taskKey(projectId), context.previous);
+    onError: (e, { projectId, taskId, newStatus }, context) => {
+      const previous = context?.previous?.find(({ id }) => id === taskId);
+      if (previous) {
+        qc.setQueryData<Task[]>(taskKey(projectId), (current) => current?.map((task) => (
+          task.id === taskId && task.status === newStatus ? previous : task
+        )));
       }
       handleError(e, 'Error al mover tarea');
     },
     onSettled: (_task, _err, { projectId }) => {
       qc.invalidateQueries({ queryKey: taskKey(projectId) });
+      qc.invalidateQueries({ queryKey: PLANNING_KEY });
+      qc.invalidateQueries({ queryKey: ['projects'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'dashboard'] });
     },
   });
 };
@@ -122,6 +137,9 @@ export const useDeleteTask = () => {
     },
     onSuccess: (_, { projectId }) => {
       qc.invalidateQueries({ queryKey: taskKey(projectId) });
+      qc.invalidateQueries({ queryKey: PLANNING_KEY });
+      qc.invalidateQueries({ queryKey: ['projects'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'dashboard'] });
       toast.success('Tarea eliminada.');
     },
     onError: (e) => handleError(e, 'Error al eliminar tarea'),

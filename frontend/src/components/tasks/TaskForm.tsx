@@ -9,11 +9,12 @@ import { PRIORITY_LABELS, STATUS_LABELS } from '../../types';
 
 type TaskValues = z.input<typeof createTaskSchema>;
 
-export default function TaskForm({ title, defaults, submitLabel, busy, onSubmit, onClose }: {
+export default function TaskForm({ title, defaults, submitLabel, busy, canPlan, onSubmit, onClose }: {
   title: string;
   defaults: DefaultValues<TaskValues>;
   submitLabel: string;
   busy: boolean;
+  canPlan?: boolean;
   onSubmit: (values: CreateTaskSchema) => void;
   onClose: () => void;
 }) {
@@ -43,6 +44,13 @@ export default function TaskForm({ title, defaults, submitLabel, busy, onSubmit,
           </Select>
         </FormField>
       </div>
+      {canPlan && <details className="planning-options">
+        <summary>Programar trabajo</summary>
+        <div className="form-grid">
+          <FormField label="Trabajar desde"><Input type="date" {...register('planned_start')} /></FormField>
+          <FormField label="Trabajar hasta"><Input type="date" {...register('planned_end')} /></FormField>
+        </div>
+      </details>}
       <FormField label="Estado" error={errors.status?.message}>
         <Select {...register('status')} defaultValue={defaults.status}>
           {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}

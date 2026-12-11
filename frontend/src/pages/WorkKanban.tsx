@@ -1,10 +1,13 @@
 import { useState, type ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import {
   Badge, Button, Caption1, MessageBar, MessageBarBody, ProgressBar, Spinner, type BadgeProps,
 } from '@fluentui/react-components';
 import { AddRegular, ArrowLeftRegular, ChartMultipleRegular } from '@fluentui/react-icons';
+import { usePlanningContext } from '../api/hooks/usePlanning';
+import { BoardPlanningLink, ScheduleMenu } from '../components/planning/ScheduleTask';
+import { formatRange } from '../components/planning/dates';
 import { useUnits } from '../api/hooks/useUnits';
 import { useDeleteWorkTask, useUpdateWorkTask, useWorkTasks, useWorks } from '../api/hooks/useWorks';
 import useAuth from '../store/useAuth';
@@ -32,10 +35,11 @@ const WorkTaskCard = ({ task, actions }: { task: WorkTask; actions?: ReactNode }
     title={task.title}
     priority={task.priority}
     priorityBadge={<Badge appearance="tint" color={priorityColors[task.priority]}>{workTaskPriorityLabels[task.priority]}</Badge>}
-    responsible={task.responsible}
+    responsible={task.assignee_name ?? task.responsible}
     dueDate={task.due_date}
     actions={actions}
   >
+    {task.planned_start && <small className="muted">Previsto · {formatRange({ from: task.planned_start, to: task.planned_end ?? task.planned_start })}</small>}
     <div className="progress-row">
       <Caption1 className="muted">{task.progress}% · {task.documents_count} adjuntos</Caption1>
       <ProgressBar value={task.progress} max={100} aria-label={`Avance de ${task.title}`} />
@@ -46,6 +50,9 @@ const WorkTaskCard = ({ task, actions }: { task: WorkTask; actions?: ReactNode }
 export default function WorkKanban() {
   const user = useAuth((state) => state.user);
   const { workId, unitId } = useParams();
+  const { state } = useLocation();
+  const [search, setSearch] = useSearchParams();
+  const planning = usePlanningContext();
   const parsedWorkId = Number(workId);
   const selectedUnitId = unitId ? Number(unitId) : user?.unit_id ?? undefined;
   const base = unitId ? `/admin/areas/${unitId}/works` : '/works';
@@ -54,12 +61,24 @@ export default function WorkKanban() {
   const { data: tasks = [], isLoading, isError } = useWorkTasks(parsedWorkId);
   const unit = units.find(({ id }) => id === selectedUnitId);
   const work = works.find(({ id }) => id === parsedWorkId);
+  const canPlan = !planning.isError && !!planning.data?.units.some((area) => area.id === work?.unit_id && area.can_manage);
   const updateTask = useUpdateWorkTask();
   const deleteTask = useDeleteWorkTask();
 
   const [editor, setEditor] = useState<{ status: WorkTaskStatus; task?: WorkTask } | null>(null);
   const [removing, setRemoving] = useState<WorkTask | null>(null);
   const [activeTask, setActiveTask] = useState<WorkTask | null>(null);
+
+  const linkedTask = tasks.find(({ id }) => id === Number(search.get('task')));
+  const currentEditor = editor ?? (linkedTask && { task: linkedTask, status: linkedTask.status });
+  function closeEditor() {
+    setEditor(null);
+    if (search.has('task')) {
+      const next = new URLSearchParams(search);
+      next.delete('task');
+      setSearch(next, { replace: true, state });
+    }
+  }
 
   const onDragStart = ({ active }: DragStartEvent) => setActiveTask(tasks.find(({ id }) => id === active.id) ?? null);
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -79,6 +98,7 @@ export default function WorkKanban() {
       </div>
       <PageHeading title={work?.title ?? 'Tablero técnico de obra'} description={unit?.name || user?.unit_name} actions={
         <>
+          <BoardPlanningLink kind="work" id={parsedWorkId} unit={work?.unit_id ?? selectedUnitId} />
           <LinkButton to={`${base}/${parsedWorkId}/kpis`} icon={<ChartMultipleRegular />}>KPIs de obra</LinkButton>
           {!isLoading && !isError && <Button appearance="primary" icon={<AddRegular />} onClick={() => setEditor({ status: 'todo' })}>Nueva tarea de obra</Button>}
         </>
@@ -113,7 +133,7 @@ export default function WorkKanban() {
                       onEdit={() => setEditor({ status: task.status, task })}
                       onDelete={() => setRemoving(task)}
                     >
-                      {(actions) => <WorkTaskCard task={task} actions={actions} />}
+                      {(actions) => <WorkTaskCard task={task} actions={<>{canPlan && <ScheduleMenu task={{ ...task, source_type: 'work' }} compact />}{actions}</>} />}
                     </KanbanDragTask>
                   ))}
                 </DroppableKanbanColumn>
@@ -122,7 +142,7 @@ export default function WorkKanban() {
           </KanbanDnd>
         )}
       </div>
-      {editor && <WorkTaskModal workId={parsedWorkId} task={editor.task} status={editor.status} onClose={() => setEditor(null)} />}
+      {currentEditor && <WorkTaskModal key={currentEditor.task?.id ?? 'new'} workId={parsedWorkId} task={currentEditor.task} status={currentEditor.status} canPlan={canPlan} onClose={closeEditor} />}
       {removing && (
         <ConfirmDialog
           title="Eliminar tarea de obra"

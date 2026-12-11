@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import type { DragStartEvent, DragEndEvent } from '@dnd-kit/core';
 import { Button, MessageBar, MessageBarBody, Spinner } from '@fluentui/react-components';
 import { AddRegular } from '@fluentui/react-icons';
+import { usePlanningContext } from '../api/hooks/usePlanning';
+import { useProjectById } from '../api/hooks/useProjects';
+import { BoardPlanningLink, ScheduleMenu } from '../components/planning/ScheduleTask';
 import { useBoardData, useUpdateTaskStatus } from '../api/hooks/useTasks';
 import { DroppableKanbanColumn } from '../components/board/KanbanColumn';
 import KanbanDnd from '../components/board/KanbanDnd';
@@ -18,6 +21,11 @@ const columns = Object.keys(STATUS_LABELS) as TaskStatus[];
 
 const Board = () => {
   const { projectId } = useParams();
+  const { state } = useLocation();
+  const [search, setSearch] = useSearchParams();
+  const { data: project } = useProjectById(projectId);
+  const planning = usePlanningContext();
+  const canPlan = !planning.isError && !!planning.data?.units.some((unit) => unit.id === project?.unit_id && unit.can_manage);
   const { tasks, grouped, isLoading, isError } = useBoardData(projectId);
   const updateStatus = useUpdateTaskStatus();
   const [activeTask, setActiveTask] = useState<TaskType | null>(null);
@@ -40,11 +48,25 @@ const Board = () => {
     }
   };
 
+  const currentTask = editTask ?? tasks.find(({ id }) => id === Number(search.get('task')));
+  function closeEditor() {
+    setEditTask(null);
+    if (search.has('task')) {
+      const next = new URLSearchParams(search);
+      next.delete('task');
+      setSearch(next, { replace: true, state });
+    }
+  }
+
   if (!projectId) return null;
+  if (project?.is_active === false) return <Navigate to={'/archivedboard/' + projectId} replace />;
   return (
     <div className="page page-wide">
       <ProjectTitle projectId={projectId} actions={
-        !isError && !isLoading && <Button appearance="primary" icon={<AddRegular />} onClick={() => setCreateStatus('todo')}>Nueva tarea</Button>
+        <>
+          <BoardPlanningLink kind="project" id={Number(projectId)} unit={project?.unit_id} />
+          {!isError && !isLoading && <Button appearance="primary" icon={<AddRegular />} onClick={() => setCreateStatus('todo')}>Nueva tarea</Button>}
+        </>
       } />
       {isLoading && <Spinner label="Cargando tareas…" />}
       {isError && <MessageBar intent="error"><MessageBarBody>Error al cargar las tareas.</MessageBarBody></MessageBar>}
@@ -65,15 +87,15 @@ const Board = () => {
             >
               {grouped[status].map((task) => (
                 <KanbanDragTask key={task.id} task={task} laneLabel={STATUS_LABELS[status]} onDelete={() => setDeleteTask(task)}>
-                  {(actions) => <Task task={task} actions={actions} onClick={() => setEditTask(task)} />}
+                  {(actions) => <Task task={task} actions={<>{canPlan && <ScheduleMenu task={{ ...task, source_type: 'project' }} compact />}{actions}</>} onClick={() => setEditTask(task)} />}
                 </KanbanDragTask>
               ))}
             </DroppableKanbanColumn>
           ))}
         </KanbanDnd>
       )}
-      <CreateTaskModal isOpen={createStatus !== null} onClose={() => setCreateStatus(null)} projectId={Number(projectId)} defaultStatus={createStatus ?? 'todo'} />
-      {editTask && <UpdateTaskModal isOpen task={editTask} onClose={() => setEditTask(null)} />}
+      {createStatus && <CreateTaskModal isOpen onClose={() => setCreateStatus(null)} projectId={Number(projectId)} defaultStatus={createStatus} canPlan={canPlan} />}
+      {currentTask && <UpdateTaskModal isOpen task={currentTask} onClose={closeEditor} />}
       {deleteTask && <DeleteTaskModal isOpen taskId={deleteTask.id} projectId={Number(projectId)} onClose={() => setDeleteTask(null)} />}
     </div>
   );

@@ -98,6 +98,9 @@ def create_unit():
 @api_bp.route("/units/<int:uid>", methods=["GET"])
 @jwt_required()
 def get_unit(uid):
+    claims = get_jwt()
+    if not _is_admin_or_super(claims) and claims.get('unit_id') != uid:
+        return {"error": "No tienes acceso a esta área."}, 403
     unit = Unit.query.get_or_404(uid)
     return {"unit": unit.to_dict()}, 200
 

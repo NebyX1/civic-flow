@@ -1,5 +1,6 @@
 ﻿import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '../notifications';
+import { PLANNING_KEY } from './usePlanning';
 import api from '../axios';
 import type { Project, CreateProjectInput } from '../../types';
 
@@ -44,6 +45,7 @@ export const useCreateProject = () => {
     },
     onSuccess: (project) => {
       qc.invalidateQueries({ queryKey: [QUERY_KEY] });
+      qc.invalidateQueries({ queryKey: PLANNING_KEY });
       toast.success(`Proyecto "${project.name}" creado con Ã©xito.`);
     },
     onError: (error: unknown) => {
@@ -64,6 +66,7 @@ export const useUpdateProject = () => {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [QUERY_KEY] });
+      qc.invalidateQueries({ queryKey: PLANNING_KEY });
     },
     onError: (error: unknown) => {
       const msg =
@@ -93,6 +96,7 @@ export const useDeleteProject = () => {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [QUERY_KEY] });
+      qc.invalidateQueries({ queryKey: PLANNING_KEY });
       toast.success('Proyecto eliminado.');
     },
     onError: (error: unknown) => {

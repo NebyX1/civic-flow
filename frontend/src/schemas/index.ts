@@ -60,6 +60,8 @@ export const createTaskSchema = z.object({
   priority: z.enum(taskPriorityValues).default('medium'),
   responsible: z.string().max(150, 'Máximo 150 caracteres').optional(),
   due_date: z.string().optional(),
+  planned_start: z.string().optional(),
+  planned_end: z.string().optional(),
 });
 export type CreateTaskSchema = z.infer<typeof createTaskSchema>;
 

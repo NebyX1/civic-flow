@@ -10,11 +10,12 @@ Project endpoints with role-based access:
   DELETE /api/projects/<id>        – delete project (admin+)
 """
 from flask import request
+from sqlalchemy import delete, select
 from flask_jwt_extended import jwt_required, get_jwt, get_jwt_identity
 
 from . import api_bp
 from ..extensions import db
-from ..models import Project, Unit, ActivityLog
+from ..models import Project, Task, TaskCollaboration, Unit, ActivityLog
 
 
 def _log(action, user_id, entity_id=None, details=None):
@@ -48,7 +49,7 @@ def list_projects():
     role = claims.get("role")
     archived = request.args.get("archived", "false").lower() == "true"
 
-    q = Project.query.filter_by(is_active=not archived)
+    q = Project.query.filter_by(is_active=not archived, operational_unit_id=None)
 
     if role not in ("admin", "super_admin"):
         unit_id = claims.get("unit_id")
@@ -128,6 +129,9 @@ def update_project(pid):
 
     body = request.get_json(silent=True) or {}
 
+    if project.operational_unit_id is not None:
+        return {"error": "El tablero operativo se administra desde su área."}, 409
+
     if "name" in body:
         name = (body["name"] or "").strip()
         if not name:
@@ -142,9 +146,15 @@ def update_project(pid):
 
     # Admin+ can reassign unit
     if "unit_id" in body and claims.get("role") in ("admin", "super_admin"):
-        if not Unit.query.get(body["unit_id"]):
+        unit = db.session.get(Unit, body["unit_id"])
+        if not unit:
             return {"error": "Unidad no encontrada."}, 404
-        project.unit_id = body["unit_id"]
+        if unit.id != project.unit_id:
+            project.unit_id = unit.id
+            db.session.execute(delete(TaskCollaboration).where(
+                TaskCollaboration.unit_id == unit.id,
+                TaskCollaboration.task_id.in_(select(Task.id).where(Task.project_id == project.id)),
+            ))
 
     _log("update_project", current_user_id, pid, {"name": project.name})
     db.session.commit()
@@ -159,6 +169,8 @@ def delete_project(pid):
         return {"error": "Solo administradores pueden eliminar proyectos."}, 403
 
     project = Project.query.get_or_404(pid)
+    if project.operational_unit_id is not None:
+        return {"error": "El tablero operativo se administra desde su área."}, 409
     _log("delete_project", int(get_jwt_identity()), pid, {"name": project.name})
     db.session.delete(project)
     db.session.commit()

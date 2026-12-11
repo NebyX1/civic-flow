@@ -22,6 +22,10 @@ class Unit(db.Model):
         'Project', back_populates='unit', cascade='all, delete-orphan', lazy='dynamic'
     )
 
+    task_collaborations = db.relationship(
+        'TaskCollaboration', back_populates='unit', cascade='all, delete-orphan',
+    )
+
     def to_dict(self) -> dict:
         return {
             'id': self.id,
@@ -30,7 +34,7 @@ class Unit(db.Model):
             'color': self.color,
             'emoji': self.emoji,
             'created_at': self.created_at.isoformat(),
-            'project_count': self.projects.filter_by(is_active=True).count(),
+            'project_count': self.projects.filter_by(is_active=True, operational_unit_id=None).count(),
             'user_count': self.users.filter_by(is_active=True).count(),
         }
 

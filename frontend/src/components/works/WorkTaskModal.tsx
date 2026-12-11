@@ -6,19 +6,23 @@ import {
 import type { CreateWorkTaskInput, WorkDocumentKind, WorkTask, WorkTaskDocument, WorkTaskPriority, WorkTaskStatus } from '../../types';
 import FormField from '../common/FormField';
 import FormModal from '../common/FormModal';
+import { ScheduleFields } from '../planning/ScheduleTask';
 import { DocumentButton, DocumentKind, DocumentPreview, FilePicker, type UploadType } from './WorkFiles';
 import { workTaskPriorityLabels, workTaskStatusLabels } from './workLabels';
 
-export default function WorkTaskModal({ workId, task, status, onClose }: {
+export default function WorkTaskModal({ workId, task, status, canPlan, onClose }: {
   workId: number;
   task?: WorkTask;
   status: WorkTaskStatus;
+  canPlan?: boolean;
   onClose: () => void;
 }) {
   const create = useCreateWorkTask();
   const update = useUpdateWorkTask();
   const upload = useUploadWorkTaskDocument();
   const [savedId, setSavedId] = useState(task?.id);
+  const [requestKey] = useState(() => crypto.randomUUID());
+  const [schedule, setSchedule] = useState({ from: '', to: '' });
   const { data: existingDocs = [] } = useWorkTaskDocuments(workId, savedId);
   const [files, setFiles] = useState<Record<UploadType, File[]>>({ document: [], image: [] });
   const [kind, setKind] = useState<WorkDocumentKind>('task_attachment');
@@ -50,7 +54,10 @@ export default function WorkTaskModal({ workId, task, status, onClose }: {
       if (taskId) {
         await update.mutateAsync({ workId, taskId, payload });
       } else {
-        const saved = await create.mutateAsync({ workId, payload });
+        const saved = await create.mutateAsync({
+          workId, requestKey,
+          payload: { ...payload, ...(schedule.from || schedule.to ? { planned_start: schedule.from, planned_end: schedule.to } : {}) },
+        });
         taskId = saved.id;
         setSavedId(taskId);
       }
@@ -105,6 +112,10 @@ export default function WorkTaskModal({ workId, task, status, onClose }: {
         <FormField label="Descripción técnica">
           <Textarea value={data.description} rows={3} resize="vertical" onChange={(_, { value }) => setData({ ...data, description: value })} />
         </FormField>
+        {canPlan && !savedId && <details className="planning-options">
+          <summary>Programar trabajo</summary>
+          <ScheduleFields range={schedule} onChange={setSchedule} />
+        </details>}
         <div className="upload-section">
           <Subtitle2 as="h3">Adjuntos de tarea</Subtitle2>
           <Caption1 className="muted">Hasta 2 MB por archivo</Caption1>

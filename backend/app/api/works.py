@@ -4,11 +4,15 @@ import uuid
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
-from flask import request, current_app, send_file
+from flask import g, request, current_app, send_file
 from flask_jwt_extended import jwt_required, get_jwt, get_jwt_identity
 from werkzeug.utils import secure_filename
 
 from . import api_bp
+from .task_changes import (
+    apply_task_changes, audit_task, begin_task_write, create_task_record,
+    json_body, locked_row, reserve_creation, TaskInputError,
+)
 from ..extensions import db
 from ..models import (
     Work,
@@ -21,8 +25,6 @@ from ..models import (
 from ..models.work import (
     WORK_STATUSES,
     WORK_DOC_KINDS,
-    WORK_TASK_STATUSES,
-    WORK_TASK_PRIORITIES,
 )
 
 
@@ -384,106 +386,41 @@ def list_work_tasks(wid):
     return {'tasks': [t.to_dict() for t in tasks]}, 200
 
 
+def work_for_task_write(wid):
+    work = locked_row(Work, Work.id == wid)
+    if not work:
+        raise TaskInputError('Obra no encontrada.', 404)
+    if not _can_access_unit(get_jwt(), work.unit_id):
+        raise TaskInputError('No tienes acceso a esta obra.', 403)
+    return work
+
+
 @api_bp.route('/works/<int:wid>/tasks', methods=['POST'])
 @jwt_required()
 def create_work_task(wid):
-    claims = get_jwt()
-    work = Work.query.get_or_404(wid)
-    if not _can_access_unit(claims, work.unit_id):
-        return {'error': 'No tienes acceso a esta obra.'}, 403
-
-    body = request.get_json(silent=True) or {}
-    title = (body.get('title') or '').strip()
-    if not title:
-        return {'error': 'El titulo de la tarea es requerido.'}, 400
-
-    status = (body.get('status') or 'todo').strip()
-    if status not in WORK_TASK_STATUSES:
-        return {'error': 'Estado de tarea invalido.'}, 400
-
-    priority = (body.get('priority') or 'medium').strip()
-    if priority not in WORK_TASK_PRIORITIES:
-        return {'error': 'Prioridad invalida.'}, 400
-
-    progress = int(body.get('progress') or 0)
-    progress = max(0, min(100, progress))
-    if status == 'done':
-        progress = 100
-
-    task = WorkTask(
-        work_id=wid,
-        title=title,
-        description=(body.get('description') or '').strip() or None,
-        status=status,
-        priority=priority,
-        responsible=(body.get('responsible') or '').strip() or None,
-        due_date=_parse_iso_date(body.get('due_date')),
-        progress=progress,
-    )
-    db.session.add(task)
-    db.session.flush()
-
-    _log(
-        'create_work_task',
-        int(get_jwt_identity()),
-        wid,
-        {'task_id': task.id, 'title': task.title},
-    )
+    body = json_body()
+    begin_task_write()
+    work = work_for_task_write(wid)
+    actor = g.api_user
+    reservation, existing = reserve_creation(actor, ['work', wid], body)
+    task = existing or create_task_record(actor, work, body, reservation=reservation)
     db.session.commit()
-    return {'task': task.to_dict()}, 201
+    return {'task': task.to_dict()}, 200 if existing else 201
 
 
 @api_bp.route('/works/<int:wid>/tasks/<int:tid>', methods=['PUT', 'PATCH'])
 @jwt_required()
 def update_work_task(wid, tid):
-    claims = get_jwt()
-    work = Work.query.get_or_404(wid)
-    if not _can_access_unit(claims, work.unit_id):
-        return {'error': 'No tienes acceso a esta obra.'}, 403
-
-    task = WorkTask.query.filter_by(work_id=wid, id=tid).first_or_404()
-    body = request.get_json(silent=True) or {}
-
-    if 'title' in body:
-        title = (body.get('title') or '').strip()
-        if not title:
-            return {'error': 'El titulo no puede estar vacio.'}, 400
-        task.title = title
-
-    if 'description' in body:
-        task.description = (body.get('description') or '').strip() or None
-
-    if 'status' in body:
-        status = (body.get('status') or '').strip()
-        if status not in WORK_TASK_STATUSES:
-            return {'error': 'Estado de tarea invalido.'}, 400
-        task.status = status
-
-    if 'priority' in body:
-        priority = (body.get('priority') or '').strip()
-        if priority not in WORK_TASK_PRIORITIES:
-            return {'error': 'Prioridad invalida.'}, 400
-        task.priority = priority
-
-    if 'responsible' in body:
-        task.responsible = (body.get('responsible') or '').strip() or None
-
-    if 'due_date' in body:
-        task.due_date = _parse_iso_date(body.get('due_date'))
-
-    if 'progress' in body:
-        progress = int(body.get('progress') or 0)
-        task.progress = max(0, min(100, progress))
-
-    if task.status == 'done':
-        task.progress = 100
-
-    _log(
-        'update_work_task',
-        int(get_jwt_identity()),
-        wid,
-        {'task_id': task.id},
-    )
+    begin_task_write()
+    work = work_for_task_write(wid)
+    task = locked_row(WorkTask, WorkTask.work_id == wid, WorkTask.id == tid)
+    if not task:
+        raise TaskInputError('Tarea de obra no encontrada.', 404)
+    actor = g.api_user
+    change = apply_task_changes(task, work, actor, json_body())
+    audit_task(actor, task, 'update_work_task')
+    if change:
+        audit_task(actor, task, 'schedule_task', **change)
     db.session.commit()
     return {'task': task.to_dict()}, 200
 
@@ -491,18 +428,12 @@ def update_work_task(wid, tid):
 @api_bp.route('/works/<int:wid>/tasks/<int:tid>', methods=['DELETE'])
 @jwt_required()
 def delete_work_task(wid, tid):
-    claims = get_jwt()
-    work = Work.query.get_or_404(wid)
-    if not _can_access_unit(claims, work.unit_id):
-        return {'error': 'No tienes acceso a esta obra.'}, 403
-
-    task = WorkTask.query.filter_by(work_id=wid, id=tid).first_or_404()
-    _log(
-        'delete_work_task',
-        int(get_jwt_identity()),
-        wid,
-        {'task_id': task.id, 'title': task.title},
-    )
+    begin_task_write()
+    work_for_task_write(wid)
+    task = locked_row(WorkTask, WorkTask.work_id == wid, WorkTask.id == tid)
+    if not task:
+        raise TaskInputError('Tarea de obra no encontrada.', 404)
+    audit_task(g.api_user, task, 'delete_work_task', title=task.title)
     db.session.delete(task)
     db.session.commit()
     return {'message': 'Tarea de obra eliminada.'}, 200

@@ -2,6 +2,8 @@
 // Domain types for CivicFlow
 // ─────────────────────────────────────────────────────────────────────────────
 
+import type { DateFields, PlanningFields } from './planning';
+
 export type UserRole = 'super_admin' | 'admin' | 'user';
 
 export interface User {
@@ -9,6 +11,7 @@ export interface User {
   name: string;
   email: string;
   role: UserRole;
+  planning_access?: 'member' | 'manager' | 'executive';
   unit_id: number | null;
   unit_name: string | null;
   unit_color: string | null;
@@ -45,9 +48,10 @@ export interface Project {
   created_at: string;
   updated_at: string;
   task_count?: number;
+  is_operational?: boolean;
 }
 
-export interface Task {
+export interface Task extends PlanningFields {
   id: number;
   project_id: number;
   title: string;
@@ -142,7 +146,7 @@ export interface CreateProjectInput {
   unit_id?: number; // required for admin; auto-filled for user
 }
 
-export interface CreateTaskInput {
+export interface CreateTaskInput extends DateFields {
   project_id: number;
   title: string;
   description?: string;
@@ -232,7 +236,7 @@ export type WorkTaskStatus =
 
 export type WorkTaskPriority = 'low' | 'medium' | 'high' | 'critical';
 
-export interface WorkTask {
+export interface WorkTask extends PlanningFields {
   id: number;
   work_id: number;
   title: string;
@@ -261,7 +265,7 @@ export interface WorkTaskDocument {
   download_url: string;
 }
 
-export interface CreateWorkTaskInput {
+export interface CreateWorkTaskInput extends DateFields {
   title: string;
   description?: string;
   status?: WorkTaskStatus;

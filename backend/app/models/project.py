@@ -6,6 +6,13 @@ class Project(db.Model):
     """Project / initiative belonging to an organizational unit."""
 
     __tablename__ = 'projects'
+    __table_args__ = (
+        db.Index('ux_projects_operational_unit', 'operational_unit_id', unique=True),
+        db.CheckConstraint(
+            'operational_unit_id IS NULL OR operational_unit_id = unit_id',
+            name='ck_projects_operational_unit',
+        ),
+    )
 
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(200), nullable=False)
@@ -22,6 +29,7 @@ class Project(db.Model):
         nullable=True,
     )
     is_active = db.Column(db.Boolean, default=True, nullable=False)
+    operational_unit_id = db.Column(db.Integer, nullable=True)
     created_at = db.Column(
         db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
     )
@@ -52,6 +60,7 @@ class Project(db.Model):
             'created_by': self.created_by,
             'creator_name': self.creator.name if self.creator else None,
             'is_active': self.is_active,
+            'is_operational': self.operational_unit_id is not None,
             'created_at': self.created_at.isoformat(),
             'updated_at': self.updated_at.isoformat(),
         }

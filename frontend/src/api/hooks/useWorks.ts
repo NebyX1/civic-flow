@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '../notifications';
+import { PLANNING_KEY } from './usePlanning';
 import api from '../axios';
 import type {
   Work,
@@ -53,6 +54,7 @@ export const useCreateWork = () => {
       return data.work;
     },
     onSuccess: (work) => {
+      qc.invalidateQueries({ queryKey: PLANNING_KEY });
       qc.invalidateQueries({ queryKey: [WORKS_KEY] });
       qc.invalidateQueries({ queryKey: [WORKS_KEY, work.unit_id] });
       toast.success('Obra creada.');
@@ -71,6 +73,7 @@ export const useUpdateWork = () => {
       return data.work;
     },
     onSuccess: (work) => {
+      qc.invalidateQueries({ queryKey: PLANNING_KEY });
       qc.invalidateQueries({ queryKey: [WORKS_KEY] });
       qc.invalidateQueries({ queryKey: [WORKS_KEY, work.unit_id] });
       qc.invalidateQueries({ queryKey: [WORK_KPIS_KEY, work.id] });
@@ -90,6 +93,7 @@ export const useDeleteWork = () => {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [WORKS_KEY] });
+      qc.invalidateQueries({ queryKey: PLANNING_KEY });
       toast.success('Obra eliminada.');
     },
     onError: (error: unknown) => {
@@ -158,13 +162,16 @@ export const useWorkTasks = (workId?: number) => {
 
 export const useCreateWorkTask = () => {
   const qc = useQueryClient();
-  return useMutation<WorkTask, Error, { workId: number; payload: CreateWorkTaskInput }>({
-    mutationFn: async ({ workId, payload }) => {
-      const { data } = await api.post<{ task: WorkTask }>(`/works/${workId}/tasks`, payload);
+  return useMutation<WorkTask, Error, { workId: number; payload: CreateWorkTaskInput; requestKey?: string }>({
+    mutationFn: async ({ workId, payload, requestKey }) => {
+      const { data } = await api.post<{ task: WorkTask }>(`/works/${workId}/tasks`, payload, {
+        headers: requestKey ? { 'Idempotency-Key': requestKey } : undefined,
+      });
       return data.task;
     },
     onSuccess: (task) => {
       qc.invalidateQueries({ queryKey: [WORK_TASKS_KEY, task.work_id] });
+      qc.invalidateQueries({ queryKey: PLANNING_KEY });
       qc.invalidateQueries({ queryKey: [WORKS_KEY] });
       qc.invalidateQueries({ queryKey: [WORK_KPIS_KEY, task.work_id] });
       toast.success('Tarea de obra creada.');
@@ -191,6 +198,7 @@ export const useUpdateWorkTask = () => {
     },
     onSuccess: (task) => {
       qc.invalidateQueries({ queryKey: [WORK_TASKS_KEY, task.work_id] });
+      qc.invalidateQueries({ queryKey: PLANNING_KEY });
       qc.invalidateQueries({ queryKey: [WORK_KPIS_KEY, task.work_id] });
       toast.success('Tarea de obra actualizada.');
     },
@@ -208,6 +216,7 @@ export const useDeleteWorkTask = () => {
     },
     onSuccess: (_, { workId }) => {
       qc.invalidateQueries({ queryKey: [WORK_TASKS_KEY, workId] });
+      qc.invalidateQueries({ queryKey: PLANNING_KEY });
       qc.invalidateQueries({ queryKey: [WORK_KPIS_KEY, workId] });
       qc.invalidateQueries({ queryKey: [WORKS_KEY] });
       toast.success('Tarea de obra eliminada.');

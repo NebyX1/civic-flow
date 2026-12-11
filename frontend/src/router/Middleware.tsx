@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { User } from '../types';
 import { Navigate } from 'react-router-dom';
 import useAuth from '../store/useAuth';
 import type { UserRole } from '../types';
@@ -8,8 +9,9 @@ interface Props {
   allowedRoles?: UserRole[];
 }
 
-const getDefaultRouteForRole = (role: UserRole) => {
-  return role === 'user' ? '/area' : '/admin/areas';
+const getDefaultRoute = (user: User) => {
+  if (user.planning_access === 'executive') return '/planning';
+  return user.role === 'user' ? '/area' : '/admin/areas';
 };
 
 /**
@@ -24,7 +26,7 @@ export const ProtectedRoute = ({ children, allowedRoles }: Props) => {
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to={getDefaultRouteForRole(user.role)} replace />;
+    return <Navigate to={getDefaultRoute(user)} replace />;
   }
 
   return <>{children}</>;
@@ -38,7 +40,7 @@ export const LoginGuard = ({ children }: { children: ReactNode }) => {
   const user = useAuth((s) => s.user);
 
   if (token && user) {
-    return <Navigate to={getDefaultRouteForRole(user.role)} replace />;
+    return <Navigate to={getDefaultRoute(user)} replace />;
   }
 
   return <>{children}</>;
@@ -51,5 +53,5 @@ export const RoleHomeRedirect = () => {
     return <Navigate to="/login" replace />;
   }
 
-  return <Navigate to={getDefaultRouteForRole(user.role)} replace />;
+  return <Navigate to={getDefaultRoute(user)} replace />;
 };

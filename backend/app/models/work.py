@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from ..extensions import db
+from .planning import PlanningFields
 
 WORK_STATUSES = ('planning', 'in_progress', 'paused', 'completed', 'cancelled')
 WORK_DOC_KINDS = ('task_attachment', 'start', 'completion', 'other')
@@ -141,8 +142,12 @@ class WorkDocument(db.Model):
         }
 
 
-class WorkTask(db.Model):
+class WorkTask(PlanningFields, db.Model):
     __tablename__ = 'work_tasks'
+    __table_args__ = (
+        db.Index('ix_work_tasks_planned_start', 'planned_start'),
+        db.Index('ix_work_tasks_due_date', 'due_date'),
+    )
 
     id = db.Column(db.Integer, primary_key=True)
     work_id = db.Column(
@@ -179,6 +184,7 @@ class WorkTask(db.Model):
     )
 
     work = db.relationship('Work', back_populates='tasks', lazy='joined')
+    creation_requests = db.relationship('TaskCreation')
     documents = db.relationship(
         'WorkTaskDocument',
         back_populates='task',
@@ -198,6 +204,7 @@ class WorkTask(db.Model):
             'due_date': self.due_date.isoformat() if self.due_date else None,
             'progress': self.progress,
             'documents_count': self.documents.count(),
+            **self.planning_dict(self.work.unit_id),
             'created_at': self.created_at.isoformat(),
             'updated_at': self.updated_at.isoformat(),
         }

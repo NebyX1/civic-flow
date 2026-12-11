@@ -217,13 +217,13 @@ def logout():
 def dashboard():
     total_users = User.query.filter_by(is_active=True).count()
     total_units = Unit.query.count()
-    active_projects = Project.query.filter_by(is_active=True).count()
-    archived_projects = Project.query.filter_by(is_active=False).count()
-    total_tasks = Task.query.count()
+    active_projects = Project.query.filter_by(is_active=True, operational_unit_id=None).count()
+    archived_projects = Project.query.filter_by(is_active=False, operational_unit_id=None).count()
+    total_tasks = Task.query.join(Project).filter(Project.operational_unit_id.is_(None)).count()
 
     tasks_by_status = {}
     for status in ("todo", "in_progress", "review", "done"):
-        tasks_by_status[status] = Task.query.filter_by(status=status).count()
+        tasks_by_status[status] = Task.query.join(Project).filter(Task.status == status, Project.operational_unit_id.is_(None)).count()
 
     recent_logs = (
         ActivityLog.query
@@ -238,7 +238,7 @@ def dashboard():
             "name": unit.name,
             "emoji": unit.emoji,
             "color": unit.color,
-            "active_projects": unit.projects.filter_by(is_active=True).count(),
+            "active_projects": unit.projects.filter_by(is_active=True, operational_unit_id=None).count(),
             "users": unit.users.filter_by(is_active=True).count(),
         })
 
@@ -430,8 +430,8 @@ def units():
     for u in all_units:
         units_data.append({
             "unit": u,
-            "active_projects": u.projects.filter_by(is_active=True).count(),
-            "archived_projects": u.projects.filter_by(is_active=False).count(),
+            "active_projects": u.projects.filter_by(is_active=True, operational_unit_id=None).count(),
+            "archived_projects": u.projects.filter_by(is_active=False, operational_unit_id=None).count(),
             "users": u.users.filter_by(is_active=True).count(),
         })
 

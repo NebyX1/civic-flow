@@ -30,6 +30,7 @@ const AreaProjects = () => {
     <div className="page">
       <PageHeading title={heading} description={unit?.description || 'Proyectos del área'} actions={
         <>
+          <LinkButton to={'/planning?unit_id=' + selectedUnitId}>Planificación</LinkButton>
           <LinkButton to={isAdminView ? `/admin/areas/${selectedUnitId}/works` : '/works'} icon={<BuildingRegular />}>Obras</LinkButton>
           <LinkButton to="/archived" icon={<ArchiveRegular />}>Archivados</LinkButton>
           <Button appearance="primary" icon={<AddRegular />} onClick={() => setShowCreate(true)}>Nuevo proyecto</Button>

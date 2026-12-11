@@ -35,10 +35,10 @@ def admin_dashboard():
 
     total_users = User.query.filter_by(is_active=True).count()
     total_units = Unit.query.count()
-    total_projects = Project.query.filter_by(is_active=True).count()
-    archived_projects = Project.query.filter_by(is_active=False).count()
+    total_projects = Project.query.filter_by(is_active=True, operational_unit_id=None).count()
+    archived_projects = Project.query.filter_by(is_active=False, operational_unit_id=None).count()
 
-    tasks_query = Task.query.join(Project)
+    tasks_query = Task.query.join(Project).filter(Project.operational_unit_id.is_(None))
     if unit_id:
         tasks_query = tasks_query.filter(Project.unit_id == unit_id)
 
@@ -65,9 +65,9 @@ def admin_dashboard():
             "id": unit.id,
             "name": unit.name,
             "color": unit.color,
-            "active_projects": unit.projects.filter_by(is_active=True).count(),
+            "active_projects": unit.projects.filter_by(is_active=True, operational_unit_id=None).count(),
             "archived_projects": (
-                unit.projects.filter_by(is_active=False).count()
+                unit.projects.filter_by(is_active=False, operational_unit_id=None).count()
             ),
             "users": unit.users.filter_by(is_active=True).count(),
         })
@@ -164,7 +164,7 @@ def export_projects():
     date_from = request.args.get("date_from")
     date_to = request.args.get("date_to")
 
-    q = Project.query
+    q = Project.query.filter(Project.operational_unit_id.is_(None))
     if unit_id:
         q = q.filter_by(unit_id=unit_id)
     if archived_param == "true":
@@ -225,7 +225,7 @@ def export_tasks():
     date_from = request.args.get("date_from")
     date_to = request.args.get("date_to")
 
-    q = Task.query.join(Project)
+    q = Task.query.join(Project).filter(Project.operational_unit_id.is_(None))
     if project_id:
         q = q.filter(Task.project_id == project_id)
     if unit_id:

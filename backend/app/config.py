@@ -128,6 +128,7 @@ class Config:
         'Authorization',
         'Content-Type',
         'X-Requested-With',
+        'Idempotency-Key',
     )
     CORS_METHODS = (
         'GET',
